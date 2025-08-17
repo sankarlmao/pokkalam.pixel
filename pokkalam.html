@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pookalam Art Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Hind', sans-serif;
+        }
+        /* A more subtle and organic background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(circle at 15% 85%, rgba(252, 211, 77, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.08), transparent 40%);
+            z-index: -1;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-gray-800 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-3xl text-center bg-white/60 backdrop-blur-sm p-8 rounded-3xl shadow-lg border border-gray-200/80">
+        <h1 class="text-4xl md:text-5xl font-bold text-amber-900 mb-2">Pookalam Art Generator</h1>
+        <p class="text-lg text-gray-700 mb-8">Craft intricate, high-resolution floral patterns inspired by the festival of Onam.</p>
+
+        <!-- Canvas for the Pookalam -->
+        <div class="bg-white rounded-2xl shadow-inner p-4 mb-8 border border-gray-200 inline-block">
+            <canvas id="pookalamCanvas" class="rounded-lg"></canvas>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button id="generateBtn" class="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                New Design
+            </button>
+            <button id="downloadBtn" class="flex items-center gap-2 bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- Canvas and Drawing Setup ---
+        const canvas = document.getElementById('pookalamCanvas');
+        const ctx = canvas.getContext('2d');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        // --- Configuration ---
+        const canvasSize = Math.min(window.innerWidth * 0.8, window.innerHeight * 0.55, 500); // Responsive canvas size
+        const pixelSize = 5; 
+        const gridCount = Math.floor(canvasSize / pixelSize);
+        const center = Math.floor(gridCount / 2);
+
+        // Set canvas dimensions
+        canvas.width = gridCount * pixelSize;
+        canvas.height = gridCount * pixelSize;
+
+        // --- Color Palettes ---
+        const colorPalettes = [
+            ['#FFD700', '#FF8C00', '#FF4500', '#ADFF2F', '#32CD32', '#FFFFFF', '#FF69B4'], // Classic Bright
+            ['#FFC0CB', '#FF69B4', '#DB7093', '#C71585', '#FFFFFF', '#F0E68C', '#E6E6FA'], // Pinks & Pastels
+            ['#FFFF00', '#FFD700', '#FFA500', '#FF8C00', '#FF4500', '#FFFFFF', '#DC143C'], // Marigold & Orange
+            ['#E6E6FA', '#D8BFD8', '#DDA0DD', '#DA70D6', '#BA55D3', '#9932CC', '#FFFFFF'], // Lavender & Purple
+            ['#FFFFFF', '#F5F5F5', '#DCDCDC', '#C0C0C0', '#A9A9A9', '#808080', '#696969'],  // White & Silver
+            ['#D9534F', '#5CB85C', '#F0AD4E', '#337AB7', '#FFFFFF', '#222222', '#F7F7F7'] // Traditional & Bold
+        ];
+
+        let currentPalette = [];
+
+        // --- Drawing Functions ---
+        function drawPixel(x, y, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+        }
+
+        function drawSymmetric(x, y, color) {
+            drawPixel(center + x, center + y, color);
+            drawPixel(center - x, center + y, color);
+            drawPixel(center + x, center - y, color);
+            drawPixel(center - x, center - y, color);
+            drawPixel(center + y, center + x, color);
+            drawPixel(center - y, center + x, color);
+            drawPixel(center + y, center - x, color);
+            drawPixel(center - y, center - x, color);
+        }
+
+        function getRandomColor() {
+            return currentPalette[Math.floor(Math.random() * currentPalette.length)];
+        }
+
+        function generatePookalam() {
+            // Clear previous content
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // *** CHANGED: Fill the background with a non-white color ***
+            ctx.fillStyle = '#FAF8F0'; // A soft, earthy cream color
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Pick a new random palette for this generation
+            currentPalette = colorPalettes[Math.floor(Math.random() * colorPalettes.length)];
+            const grid = Array(gridCount).fill(null).map(() => Array(gridCount).fill(null));
+
+            const layers = 4 + Math.floor(Math.random() * 5); // 4 to 8 layers for more complexity
+            let maxRadius = center - 2;
+
+            for (let l = 0; l < layers; l++) {
+                const layerRadius = (maxRadius / layers) * (l + 1);
+                const color = getRandomColor();
+                const patternType = Math.random();
+                const shapeType = Math.random();
+
+                for (let i = 0; i < gridCount; i++) {
+                    for (let j = 0; j < gridCount; j++) {
+                        const dx = i - center;
+                        const dy = j - center;
+                        
+                        let dist;
+                        if (shapeType < 0.8) { // 80% chance for a circle
+                            dist = Math.sqrt(dx * dx + dy * dy);
+                        } else { // 20% chance for a square/diamond
+                            dist = Math.abs(dx) + Math.abs(dy);
+                        }
+
+                        if (grid[i][j] === null) {
+                            if (Math.abs(dist - layerRadius) < 1.5) {
+                                if (patternType < 0.3) {
+                                    drawSymmetric(dx, dy, color);
+                                    grid[i][j] = color;
+                                } else if (patternType < 0.6 && (i + j) % 2 === 0) {
+                                    drawSymmetric(dx, dy, color);
+                                    grid[i][j] = color;
+                                } else if (patternType < 1 && Math.random() < 0.3) {
+                                    drawSymmetric(dx, dy, color);
+                                    grid[i][j] = color;
+                                }
+                            }
+                            
+                            if (l > 0 && Math.random() > 0.985) {
+                                const angle = Math.atan2(dy, dx);
+                                const numPetals = [4, 8, 12, 16][Math.floor(Math.random() * 4)];
+                                if (Math.sin(angle * numPetals / 2) > 0.8) {
+                                    drawSymmetric(dx, dy, getRandomColor());
+                                    grid[i][j] = color;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            const centerSize = 2 + Math.floor(Math.random() * 2);
+            const centerColor = getRandomColor();
+            for (let i = -centerSize; i <= centerSize; i++) {
+                for (let j = -centerSize; j <= centerSize; j++) {
+                    if (Math.sqrt(i*i + j*j) <= centerSize) {
+                         drawSymmetric(i, j, centerColor);
+                    }
+                }
+            }
+        }
+
+        // --- Event Listeners ---
+        generateBtn.addEventListener('click', generatePookalam);
+        
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'my-pookalam-art.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+
+        // --- Initial Generation ---
+        window.onload = generatePookalam;
+    </script>
+
+</body>
+</html>
